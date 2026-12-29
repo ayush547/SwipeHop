@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using static SwipeHop.Native;
@@ -8,31 +7,15 @@ namespace SwipeHop;
 enum Edge { Left, Right, Top, Bottom }
 
 /// <summary>A soft glow on the edge new content would have come from, when a swipe has nowhere to go.</summary>
-sealed class EdgeGlow : NativeWindow
+sealed class EdgeGlow : FadingOverlay
 {
-    const double FadeInMs = 80, FadeOutMs = 320;
     const double DepthRatio = 0.03;
-
-    readonly System.Windows.Forms.Timer _timer = new() { Interval = 10 };
-    readonly Stopwatch _clock = new();
-    Rectangle _bounds;
-    nint _bitmap;
-
-    public EdgeGlow()
-    {
-        CreateHandle(new CreateParams
-        {
-            Style = unchecked((int)WS_POPUP),
-            ExStyle = (int)(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE),
-        });
-        _timer.Tick += (_, _) => Step();
-    }
 
     public void Show(nint window, Edge edge)
     {
         var area = Screen.FromHandle(window).Bounds;
         int depth = (int)(area.Width * DepthRatio);
-        _bounds = edge switch
+        var bounds = edge switch
         {
             Edge.Left => area with { Width = depth },
             Edge.Right => area with { X = area.Right - depth, Width = depth },
@@ -40,37 +23,8 @@ sealed class EdgeGlow : NativeWindow
             _ => area with { Y = area.Bottom - depth, Height = depth },
         };
 
-        if (_bitmap != 0) DeleteObject(_bitmap);
-        using (var image = Render(_bounds.Size, edge)) _bitmap = image.GetHbitmap(Color.FromArgb(0));
-        _clock.Restart();
-        Step();
-        SetWindowPos(Handle, HWND_TOPMOST, _bounds.X, _bounds.Y, _bounds.Width, _bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-        _timer.Start();
-    }
-
-    void Step()
-    {
-        double t = _clock.Elapsed.TotalMilliseconds;
-        if (t >= FadeInMs + FadeOutMs)
-        {
-            _timer.Stop();
-            ShowWindow(Handle, SW_HIDE);
-            return;
-        }
-        double level = t < FadeInMs ? t / FadeInMs : 1 - (t - FadeInMs) / FadeOutMs;
-        Present((byte)(255 * level));
-    }
-
-    unsafe void Present(byte opacity)
-    {
-        nint memory = CreateCompatibleDC(0);
-        nint previous = SelectObject(memory, _bitmap);
-        Point position = _bounds.Location, origin = default;
-        Size size = _bounds.Size;
-        var blend = new BLENDFUNCTION { SourceConstantAlpha = opacity, AlphaFormat = AC_SRC_ALPHA };
-        UpdateLayeredWindow(Handle, 0, &position, &size, memory, &origin, 0, &blend, ULW_ALPHA);
-        SelectObject(memory, previous);
-        DeleteDC(memory);
+        using var image = Render(bounds.Size, edge);
+        Show(image, bounds, 80, 0, 320);
     }
 
     static Bitmap Render(Size size, Edge edge)

@@ -1,4 +1,3 @@
-using Microsoft.Win32;
 using static SwipeHop.Native;
 
 namespace SwipeHop;
@@ -12,29 +11,32 @@ sealed class ShellGestures(EdgeGlow glow)
 
     public void Up()
     {
-        if (WindowsHandlesSwipes()) return;
-        string front = ClassName(GetForegroundWindow());
         // Only after our own swipe down, so that up still opens Task View on an empty desktop.
-        if (!(_leftForDesktop && RestoreFromDesktop()))
-        {
-            if (IsTaskView(front)) glow.Show(GetForegroundWindow(), Edge.Bottom);
-            else PressWinAnd(VK_TAB);
-        }
-        Log.Write($"up, from {front}");
+        if (_leftForDesktop && RestoreFromDesktop()) return;
+        bool inTaskView = IsTaskView(ClassName(GetForegroundWindow()));
+        if (inTaskView) glow.Show(GetForegroundWindow(), Edge.Bottom);
+        else PressWinAnd(VK_TAB);
+        Log.Write(inTaskView ? "up: already in Task View" : "up: open Task View");
     }
 
     public void Down()
     {
-        if (WindowsHandlesSwipes()) return;
-        string front = ClassName(GetForegroundWindow());
-        if (IsTaskView(front)) PressWinAnd(VK_TAB);
-        else if (IsDesktopShown()) glow.Show(GetForegroundWindow(), Edge.Top);
+        if (IsTaskView(ClassName(GetForegroundWindow())))
+        {
+            PressWinAnd(VK_TAB);
+            Log.Write("down: close Task View");
+        }
+        else if (IsDesktopShown())
+        {
+            glow.Show(GetForegroundWindow(), Edge.Top);
+            Log.Write("down: already on the desktop");
+        }
         else
         {
             PressWinAnd(VK_D);
             _leftForDesktop = true;
+            Log.Write("down: show desktop");
         }
-        Log.Write($"down, from {front}");
     }
 
     /// <summary>Brings back the windows that "show desktop" minimized.</summary>
@@ -63,13 +65,10 @@ sealed class ShellGestures(EdgeGlow glow)
     static bool IsTaskView(string className) => className == "XamlExplorerHostIslandWindow";
 
     // The desktop also has focus after a click on it, so check that nothing is open too.
+    // "Show desktop" can't minimize windows without a minimize button, such as dialogs, so those don't count.
     static bool IsDesktopShown() =>
-        ClassName(GetForegroundWindow()) is "WorkerW" or "Progman" && WindowSwitcher.OpenWindows().Count == 0;
-
-    // Undocumented; this is what the "Three-finger gestures" dropdown in Settings writes, with 0 meaning "Nothing".
-    static bool WindowsHandlesSwipes() =>
-        Registry.GetValue(@"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\PrecisionTouchPad",
-            "ThreeFingerSlideEnabled", null) is not 0;
+        ClassName(GetForegroundWindow()) is "WorkerW" or "Progman"
+        && !WindowSwitcher.OpenWindows().Exists(w => (GetWindowLongPtrW(w, GWL_STYLE) & WS_MINIMIZEBOX) != 0);
 
     static unsafe void PressWinAnd(ushort key)
     {

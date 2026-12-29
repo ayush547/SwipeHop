@@ -1,20 +1,38 @@
 namespace SwipeHop;
 
+/// <summary>Diagnostics kept on this PC only: a current and a previous file, at most 1 MB together.</summary>
 static class Log
 {
-    public static readonly string FilePath = Path.Combine(AppContext.BaseDirectory, "swipehop.log");
+    const long MaxBytes = 512 * 1024;
 
-    static readonly StreamWriter? Writer = Create();
+    public static readonly string FilePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwipeHop", "swipehop.log");
+
+    static StreamWriter? _writer = Open();
 
     public static void Write(string message)
     {
-        try { Writer?.WriteLine($"{DateTime.Now:HH:mm:ss.fff} {message}"); }
-        catch (IOException) { } // A full disk must not stop swipes from working.
+        try
+        {
+            if (_writer?.BaseStream.Length > MaxBytes)
+            {
+                _writer.Dispose();
+                _writer = null; // If the swap below fails, stop logging rather than grow past the limit.
+                File.Move(FilePath, Path.ChangeExtension(FilePath, ".previous.log"), overwrite: true);
+                _writer = Open();
+            }
+            _writer?.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // Swipes must work without a log.
     }
 
-    static StreamWriter? Create()
+    static StreamWriter? Open()
     {
-        try { return new StreamWriter(FilePath) { AutoFlush = true }; }
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            return new StreamWriter(FilePath, append: true) { AutoFlush = true };
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 }

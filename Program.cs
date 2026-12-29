@@ -5,12 +5,13 @@ namespace SwipeHop;
 static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         using var mutex = new Mutex(true, @"Local\SwipeHop", out bool first);
         if (!first) return;
 
         ApplicationConfiguration.Initialize();
+        Application.SetColorMode(SystemColorMode.System);
         // The default is a crash dialog, which would interrupt whatever app the user is in.
         Application.ThreadException += (_, e) => Log.Write(e.Exception.ToString());
 
@@ -21,7 +22,10 @@ static class Program
         var touchpad = new Touchpad();
         touchpad.Frame += contacts =>
         {
-            switch (detector.Process(contacts, Environment.TickCount64))
+            var swipe = detector.Process(contacts, Environment.TickCount64);
+            // Otherwise both Windows and SwipeHop would act on it.
+            if (swipe == Swipe.None || Touchpad.WindowsHandlesSwipes()) return;
+            switch (swipe)
             {
                 case Swipe.Left: Step(1); break;
                 case Swipe.Right: Step(-1); break;
@@ -36,23 +40,32 @@ static class Program
         }
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Touchpad settings", null, (_, _) => Open("ms-settings:devices-touchpad"));
-        menu.Items.Add("Open log", null, (_, _) => Open(Log.FilePath));
+        menu.Items.Add("Settings", null, (_, _) => SettingsWindow.Open());
+        menu.Items.Add("Open log", null, (_, _) =>
+            Process.Start(new ProcessStartInfo(Log.FilePath) { UseShellExecute = true })?.Dispose());
         menu.Items.Add("Exit", null, (_, _) => Application.Exit());
         using var icon = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = SettingsWindow.LoadIcon(SystemInformation.SmallIconSize),
             Text = "SwipeHop",
             ContextMenuStrip = menu,
             Visible = true,
         };
 
-        if (!touchpad.Start())
+        icon.MouseClick += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left) SettingsWindow.Open();
+        };
+
+        bool found = touchpad.Start();
+        // At sign-in, stay out of the way unless something needs fixing.
+        if (!args.Contains(SettingsWindow.StartupArgument))
+            Splash.Show(SettingsWindow.Open);
+        else if (!SettingsWindow.IsWindowsSupported || Touchpad.WindowsHandlesSwipes())
+            SettingsWindow.Open();
+        else if (!found)
             icon.ShowBalloonTip(5000, "SwipeHop", "No precision touchpad was found.", ToolTipIcon.Warning);
 
         Application.Run();
     }
-
-    static void Open(string target) =>
-        Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
 }

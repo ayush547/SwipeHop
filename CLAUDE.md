@@ -4,22 +4,25 @@ Three-finger touchpad app switcher for Windows 11, aimed at non-technical users.
 ## Principles
 - Rely on Windows' own behavior (Win+Tab, Win+D) and change users' Windows setup as little as possible.
 - Prefer the simple, elegant fix. Read the actual window state instead of keeping flags.
-- One swipe is one step, whatever the distance. Window order is fixed, not most recently used.
+- One swipe is one step, whatever the distance. Window order is fixed, not most recently used. Minimized windows are skipped by design.
 
 ## Code map
 - `Touchpad`: raw input to finger positions. `SwipeDetector`: positions to one swipe.
 - `WindowSwitcher`: window list, order and focus. `Transition`: slide, reveal and enter animations.
-- `ShellGestures`: swipe up/down, restoring from the desktop. `EdgeGlow`: cue when there is nothing further.
+- `SettingsWindow`: device check, then the steps for turning off Windows' own swipes if they're on, then gestures and start with Windows. Opens when the user starts the app, from the tray, or at sign-in only if something needs fixing. The welcome page shows until "Done" is clicked once (`HKCU\Software\SwipeHop`, `SetUp`); otherwise its page and button follow from the device state. `GestureDemo` and `TouchpadSteps`: the pictures in it. `SwipeHop.svg` is the logo's source; `SwipeHop.ico` and `SwipeHop.png` are rendered from it. `Log`: local diagnostics, 1 MB at most.
+- `ShellGestures`: swipe up/down, restoring from the desktop. `EdgeGlow`: cue when there is nothing further. `Splash`: logo when the user opens the app, not at sign-in (`--startup`). Both use `FadingOverlay`.
 
 ## Learned the hard way
+- Setting `Form.TopMost` activates the window even if the value is unchanged. Only set it on a real change.
 - Focus: Windows refuses `SetForegroundWindow` from the background unless the process sent the latest input, so `Activate` sends an empty mouse event first.
 - Previews (DWM thumbnails) match `DWMWA_EXTENDED_FRAME_BOUNDS`, not `GetWindowRect`. Later-registered previews draw on top.
-- Win+D minimizes every window. Restoring focuses the right one, then stacks others above it for a moment (seen on build 26300); `KeepFocusedOnTop` corrects this.
+- Win+D minimizes every window that has a minimize button; others, such as dialogs, stay "open" behind the desktop.
+- Win+D again restores them. Restoring focuses the right one, then stacks others above it for a moment (seen on build 26300); `KeepFocusedOnTop` corrects this.
 - Task View's foreground window class is `XamlExplorerHostIslandWindow`; the desktop's is `Progman` or `WorkerW`.
-- Registry value `ThreeFingerSlideEnabled` = 0 means Windows' three-finger swipes are set to "Nothing". Undocumented; only read it.
+- Registry value `ThreeFingerSlideEnabled` = 0 means Windows' three-finger swipes are set to "Nothing". Otherwise SwipeHop ignores all swipes, so check this first if a Windows update stops it working. Undocumented; only read it.
 - MSIX apps get a private copy of most HKCU writes, so a Store build can't change touchpad settings; guide the user to Settings instead.
 
 ## Checking changes
-- Build with no warnings, then read `swipehop.log` beside the exe: failed switches, slow frames, errors. It restarts on every launch.
+- Build with no warnings, then read `%LOCALAPPDATA%\SwipeHop\swipehop.log`: failed switches, slow frames, errors. It continues across launches. Keep window titles out of it, and app names except on failures.
 - Look and feel is checked by the user: give a short list of steps and expected results.
-- Don't capture the screen or pop up test windows while the user is working. Render off-screen instead.
+- Don't capture the screen or pop up test windows while the user is working. Render off-screen instead. `DrawToBitmap` hides overlapping controls, so also check that sibling bounds don't intersect.

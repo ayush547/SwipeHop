@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using static SwipeHop.Native;
 
 namespace SwipeHop;
@@ -44,7 +45,12 @@ sealed unsafe class Touchpad : NativeWindow
         return found;
     }
 
-    static bool IsConnected()
+    // Undocumented; this is what the "Three-finger gestures" dropdown in Settings writes, with 0 meaning "Nothing".
+    public static bool WindowsHandlesSwipes() =>
+        Registry.GetValue(@"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\PrecisionTouchPad",
+            "ThreeFingerSlideEnabled", null) is not 0;
+
+    public static bool IsConnected()
     {
         uint count = 0;
         GetRawInputDeviceList(null, ref count, (uint)sizeof(RAWINPUTDEVICELIST));

@@ -1,0 +1,140 @@
+using System.Diagnostics;
+using System.Drawing.Drawing2D;
+using static SwipeHop.Theme;
+
+namespace SwipeHop;
+
+/// <summary>A looping picture of each swipe and what it does. Drawn at 360 x 280 and scaled to the control.</summary>
+sealed class GestureDemo : Control
+{
+    const double StepMs = 2400;
+
+    static readonly RectangleF Display = new(75, 14, 210, 118), Pad = new(127, 146, 106, 58);
+    static readonly Color
+        AppA = Color.FromArgb(255, 122, 89), AppB = Color.FromArgb(18, 181, 165), AppC = Color.FromArgb(255, 184, 64);
+    static readonly (string Arrow, string Text)[] Captions =
+        [("\u2190  \u2192", "Switch apps"), ("\u2191", "See all windows"), ("\u2193", "Show desktop")];
+
+    readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
+    readonly Stopwatch _clock = Stopwatch.StartNew();
+
+    public GestureDemo()
+    {
+        DoubleBuffered = true;
+        AccessibleRole = AccessibleRole.Graphic;
+        AccessibleName = "Swipe left or right to switch apps, up to see all windows, down to show the desktop.";
+        _timer.Tick += (_, _) => Invalidate();
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        _timer.Enabled = Visible;
+        if (Visible) _clock.Restart();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _timer.Dispose();
+        base.Dispose(disposing);
+    }
+
+    protected override void OnPaint(PaintEventArgs e) => Draw(e.Graphics, _clock.Elapsed.TotalMilliseconds);
+
+    void Draw(Graphics g, double time)
+    {
+        int step = (int)(time / StepMs) % 4;
+        double t = time % StepMs;
+        float swipe = Ease((t - 350) / 550);
+        float shown = swipe * (1 - Ease((t - 1950) / 350)); // Up and down return by themselves before the next step.
+
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.ScaleTransform(Width / 360f, Height / 280f);
+        using (var card = Theme.Rounded(new(0, 0, 359, 279), 14)) Fill(g, card, Theme.Card);
+
+        using (var display = Theme.Rounded(Display, 9))
+        {
+            var state = g.Save();
+            g.SetClip(display);
+            using (var wallpaper = new LinearGradientBrush(Display, Color.FromArgb(18, 181, 165), Color.FromArgb(11, 107, 211), 45f))
+                g.FillRectangle(wallpaper, Display);
+            DrawApps(g, step, swipe, shown);
+            g.Restore(state);
+            using var frame = new Pen(Theme.Text, 3);
+            g.DrawPath(frame, display);
+        }
+
+        using (var pad = Theme.Rounded(Pad, 8))
+        {
+            Fill(g, pad, Theme.Back);
+            using var outline = new Pen(Theme.Muted, 1.2f);
+            g.DrawPath(outline, pad);
+        }
+        DrawFingers(g, step, swipe, Math.Min(Ease(t / 250), 1 - Ease((t - 1000) / 300)));
+        DrawCaptions(g, step switch { 0 or 1 => 0, 2 => 1, _ => 2 });
+    }
+
+    static void DrawApps(Graphics g, int step, float swipe, float shown)
+    {
+        if (step < 2)
+        {
+            float offset = (step == 0 ? swipe : 1 - swipe) * Display.Width;
+            DrawApp(g, Shift(Display, -offset, 0), AppA, 1);
+            DrawApp(g, Shift(Display, Display.Width - offset, 0), AppB, 1);
+        }
+        else if (step == 2)
+        {
+            DrawApp(g, Tile(1), AppB, shown);
+            DrawApp(g, Tile(2), AppC, shown);
+            DrawApp(g, Blend(Display, Tile(0), shown), AppA, 1);
+        }
+        else DrawApp(g, Shift(Display, 0, shown * Display.Height), AppA, 1 - shown);
+    }
+
+    static void DrawApp(Graphics g, RectangleF r, Color color, float opacity)
+    {
+        float u = r.Width / 210;
+        FillBox(g, r, color, opacity, 5 * u);
+        FillBox(g, new(r.X, r.Y, r.Width, 15 * u), Color.Black, opacity * 0.16f, 5 * u);
+        FillBox(g, new(r.X + 16 * u, r.Y + 32 * u, 60 * u, 66 * u), Color.White, opacity * 0.55f, 5 * u);
+        FillBox(g, new(r.X + 90 * u, r.Y + 34 * u, 100 * u, 10 * u), Color.White, opacity * 0.8f, 4 * u);
+        FillBox(g, new(r.X + 90 * u, r.Y + 54 * u, 78 * u, 8 * u), Color.White, opacity * 0.5f, 3 * u);
+        FillBox(g, new(r.X + 90 * u, r.Y + 70 * u, 88 * u, 8 * u), Color.White, opacity * 0.5f, 3 * u);
+    }
+
+    static void DrawFingers(Graphics g, int step, float swipe, float opacity)
+    {
+        float travel = swipe * 2 - 1;
+        var (dx, dy) = step switch { 0 => (-travel * 16, 0f), 1 => (travel * 16, 0f), 2 => (0f, -travel * 12), _ => (0f, travel * 12) };
+        using var brush = new SolidBrush(Color.FromArgb((int)(255 * opacity), Theme.Finger));
+        for (int i = -1; i <= 1; i++)
+            g.FillEllipse(brush, Pad.X + Pad.Width / 2 + i * 19 + dx - 6, Pad.Y + Pad.Height / 2 + (i == 0 ? -4 : 2) + dy - 6, 12, 12);
+    }
+
+    static void DrawCaptions(Graphics g, int active)
+    {
+        using var arrows = new Font("Segoe UI Semibold", 18, GraphicsUnit.Pixel);
+        using var words = new Font("Segoe UI", 13, GraphicsUnit.Pixel);
+        using var center = new StringFormat { Alignment = StringAlignment.Center };
+        for (int i = 0; i < Captions.Length; i++)
+        {
+            using var brush = new SolidBrush(i == active ? Theme.Text : Theme.Muted);
+            g.DrawString(Captions[i].Arrow, arrows, brush, 62 + i * 118, 214, center);
+            g.DrawString(Captions[i].Text, words, brush, 62 + i * 118, 240, center);
+            if (i == active) FillBox(g, new(47 + i * 118, 264, 30, 3), Theme.Accent, 1, 1.5f);
+        }
+    }
+
+    static RectangleF Tile(int i) => new(Display.X + 11 + i * 65, Display.Y + 42, 58, 58 * Display.Height / Display.Width);
+
+    static RectangleF Shift(RectangleF r, float x, float y) => new(r.X + x, r.Y + y, r.Width, r.Height);
+
+    static RectangleF Blend(RectangleF a, RectangleF b, float t) =>
+        new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Width + (b.Width - a.Width) * t, a.Height + (b.Height - a.Height) * t);
+
+    static float Ease(double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return (float)(t * t * (3 - 2 * t));
+    }
+}

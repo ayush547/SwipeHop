@@ -9,5 +9,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationIcon>SwipeHop.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="SwipeHop.ico" LogicalName="SwipeHop.ico" />
+    <EmbeddedResource Include="SwipeHop.png" LogicalName="SwipeHop.png" />
+  </ItemGroup>
 </Project>

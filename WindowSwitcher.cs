@@ -39,7 +39,7 @@ sealed class WindowSwitcher(EdgeGlow glow)
         await Task.Delay(150);
         if (id != _switches) return;
         bool ok = FocusedWindow() == target;
-        Log.Write($"{direction}: {current + 1} -> {next + 1}/{open.Count} {ProcessName(target)} {(ok ? "ok" : $"FAILED, from {cameFrom} to {ClassName(GetForegroundWindow())}")}");
+        Log.Write($"{direction}: {current + 1} -> {next + 1}/{open.Count} {(ok ? "ok" : $"FAILED on {ProcessName(target)}, from {cameFrom} to {ClassName(GetForegroundWindow())}")}");
     }
 
     List<nint> Refresh()
