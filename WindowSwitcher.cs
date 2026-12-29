@@ -10,29 +10,21 @@ sealed class WindowSwitcher(EdgeGlow glow)
     // Minimized windows and those on other desktops stay here so they keep their place.
     readonly List<nint> _order = [.. OpenWindows().AsEnumerable().Reverse()];
     readonly Transition _transition = new();
+    readonly OrderCue _cue = new();
     int _switches;
 
     public async void Switch(int step)
     {
-        var all = Refresh();
-        // Where the cursor was at the swipe: it may have moved on if the swipe waited for an animation.
-        uint position = GetMessagePos();
-        var display = Screen.FromPoint(new Point((short)position, (short)(position >> 16)));
-        var topDown = all.FindAll(w => Screen.FromHandle(w).Equals(display));
-        var open = _order.Where(topDown.Contains).ToList();
+        var (open, current, front) = OnCursorDisplay();
         if (open.Count == 0) return;
 
         string cameFrom = ClassName(GetForegroundWindow());
-        nint from = FocusedWindow();
-        // Focus is on another display: step from the front window on this one.
-        if (all.Contains(from) && !topDown.Contains(from)) from = topDown[0];
-        int current = open.IndexOf(from);
         // Nothing switchable has focus, such as the desktop: return to the last used window.
-        int next = current < 0 ? open.IndexOf(topDown[0]) : current + step;
+        int next = current < 0 ? front : current + step;
         string direction = step > 0 ? "next" : "previous";
         if (next < 0 || next >= open.Count)
         {
-            glow.Show(from, step > 0 ? Edge.Right : Edge.Left);
+            glow.Show(open[current], step > 0 ? Edge.Right : Edge.Left);
             Log.Write($"{direction}: at the end ({current + 1}/{open.Count})");
             return;
         }
@@ -40,13 +32,50 @@ sealed class WindowSwitcher(EdgeGlow glow)
         nint target = open[next];
         // The last used window is already in view, so there is nothing to animate.
         if (current < 0) Activate(target);
-        else _transition.Run(from, target, step, () => Activate(target));
+        else _transition.Run(open[current], target, step, () => Activate(target));
 
         int id = ++_switches;
         await Task.Delay(150);
         if (id != _switches) return;
         bool ok = FocusedWindow() == target;
         Log.Write($"{direction}: {current + 1} -> {next + 1}/{open.Count} {(ok ? "ok" : $"FAILED on {ProcessName(target)}, from {cameFrom} to {ClassName(GetForegroundWindow())}")}");
+    }
+
+    /// <summary>Moves the current window one place in the order.</summary>
+    public void Move(int step)
+    {
+        var (open, current, _) = OnCursorDisplay();
+        if (current < 0) return;
+
+        int next = current + step;
+        if (next < 0 || next >= open.Count)
+        {
+            glow.Show(open[current], step > 0 ? Edge.Right : Edge.Left);
+            Log.Write($"move: at the end ({current + 1}/{open.Count})");
+            return;
+        }
+
+        int a = _order.IndexOf(open[current]), b = _order.IndexOf(open[next]);
+        (_order[a], _order[b]) = (_order[b], _order[a]);
+        _cue.Show(open[current], next, open.Count);
+        Log.Write($"move: {current + 1} -> {next + 1}/{open.Count}");
+    }
+
+    /// <returns>Open windows in order, with the places of the current one (-1 if none) and the front one.</returns>
+    (List<nint> Open, int Current, int Front) OnCursorDisplay()
+    {
+        var all = Refresh();
+        // Where the cursor was at the swipe: it may have moved on if the swipe waited for an animation.
+        uint position = GetMessagePos();
+        var display = Screen.FromPoint(new Point((short)position, (short)(position >> 16)));
+        var topDown = all.FindAll(w => Screen.FromHandle(w).Equals(display));
+        if (topDown.Count == 0) return ([], -1, -1);
+
+        var open = _order.Where(topDown.Contains).ToList();
+        nint current = FocusedWindow();
+        // Focus is on another display: start from the front window on this one.
+        if (all.Contains(current) && !topDown.Contains(current)) current = topDown[0];
+        return (open, open.IndexOf(current), open.IndexOf(topDown[0]));
     }
 
     List<nint> Refresh()

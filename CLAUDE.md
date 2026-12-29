@@ -6,12 +6,13 @@ Three-finger touchpad app switcher for Windows 11, aimed at non-technical users.
 - Prefer the simple, elegant fix. Read the actual window state instead of keeping flags.
 - One swipe is one step, whatever the distance. Window order is fixed, not most recently used. Minimized windows are skipped by design.
 - Left/right only switches windows on the display the cursor is on, even if focus is on another. Up/down are Windows' own and affect all displays.
+- Shift + left/right moves the current window one place in the order, following the fingers: swiping left moves it left. The order lasts until SwipeHop restarts.
 
 ## Code map
 - `Touchpad`: raw input to finger positions. `SwipeDetector`: positions to one swipe.
 - `WindowSwitcher`: window list, order and focus. `Transition`: slide, reveal and enter animations.
 - `SettingsWindow`: device check, then the steps for turning off Windows' own swipes if they're on, then gestures and start with Windows. Opens when the user starts the app (again, if it is already running), from the tray, or at sign-in only if something needs fixing. The welcome page shows until "Done" is clicked once (`HKCU\Software\SwipeHop`, `SetUp`); otherwise its page and button follow from the device state. `GestureDemo` and `TouchpadSteps`: the pictures in it. `SwipeHop.svg` is the logo's source; `SwipeHop.ico` and `SwipeHop.png` are rendered from it. `Log`: local diagnostics, 1 MB at most.
-- `ShellGestures`: swipe up/down, restoring from the desktop. `EdgeGlow`: cue when there is nothing further. `Splash`: logo when the user opens the app, not at sign-in (`--startup`). Both use `FadingOverlay`.
+- `ShellGestures`: swipe up/down, restoring from the desktop. `EdgeGlow`: cue when there is nothing further. `OrderCue`: dots showing where Shift + swipe moved a window. `Splash`: logo when the user opens the app, not at sign-in (`--startup`). All three use `FadingOverlay`.
 
 ## Learned the hard way
 - Setting `Form.TopMost` activates the window even if the value is unchanged. Only set it on a real change.

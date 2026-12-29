@@ -45,7 +45,10 @@ static class Program
         void Step(int step)
         {
             // Windows can't be switched from behind Task View.
-            if (!ShellGestures.IsTaskViewOpen() && !shell.RestoreFromDesktop()) switcher.Switch(step);
+            if (ShellGestures.IsTaskViewOpen()) return;
+            // The window follows the fingers, while switching brings in the one from the other side.
+            if (Native.GetAsyncKeyState((int)Keys.ShiftKey) < 0) switcher.Move(-step);
+            else if (!shell.RestoreFromDesktop()) switcher.Switch(step);
         }
 
         var menu = new ContextMenuStrip();
