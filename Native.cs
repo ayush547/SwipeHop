@@ -12,6 +12,7 @@ static unsafe class Native
     public const byte AC_SRC_ALPHA = 1;
     public const int GWL_STYLE = -16, GWL_EXSTYLE = -20, DWMWA_EXTENDED_FRAME_BOUNDS = 9, DWMWA_CLOAKED = 14, DWMWA_CAPTION_COLOR = 35;
     public const long WS_MINIMIZEBOX = 0x20000;
+    public const int ASFW_ANY = -1;
     public const long WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOPMOST = 0x8, WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000;
     public const uint WS_POPUP = 0x80000000, SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_ASYNCWINDOWPOS = 0x4000, SWP_SHOWWINDOW = 0x40, SRCCOPY = 0x00CC0020;
     public const uint SPI_GETCLIENTAREAANIMATION = 0x1042;
@@ -103,6 +104,7 @@ static unsafe class Native
     [DllImport("user32")] public static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32")] public static extern nint GetForegroundWindow();
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint window);
+    [DllImport("user32")] public static extern bool AllowSetForegroundWindow(int processId);
     [DllImport("user32")] public static extern nint GetLastActivePopup(nint window);
     [DllImport("user32")] public static extern uint GetWindowThreadProcessId(nint window, out uint processId);
     [DllImport("user32")] public static extern uint SendInput(uint count, INPUT* inputs, int size);

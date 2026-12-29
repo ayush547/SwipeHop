@@ -25,7 +25,8 @@ sealed class SettingsWindow : Form
     readonly Label _summary = MakeLabel(new(30, 156, 380, 24), 10.5f, Theme.Muted, ContentAlignment.MiddleCenter);
     readonly Label _verdict = MakeLabel(new(20, 384, 400, 28), 12, Theme.Good, ContentAlignment.MiddleCenter, "Segoe UI Semibold");
     readonly CheckRow _windows, _touchpad;
-    readonly CheckBox _startup = new() { Text = "Start SwipeHop with Windows", AutoSize = true, Location = new(42, 382) };
+    readonly CheckBox _startup = new() { Text = "Start SwipeHop with Windows", AutoSize = true, Location = new(42, 371) };
+    readonly Label _startupNote = MakeLabel(new(42, 397, 378, 22), 9.5f, Theme.Muted);
     readonly RoundedButton _button = new() { Bounds = new(40, 432, 360, 42) };
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 500 };
     bool _welcomed;
@@ -81,7 +82,10 @@ sealed class SettingsWindow : Form
         _gesturePage.Controls.Add(Note("Minimized apps are skipped. Restore one to include it.", 54, 22));
         _gesturePage.Controls.Add(new GestureDemo { Bounds = new(40, 86, 360, 280) });
         _gesturePage.Controls.Add(_startup);
+        _gesturePage.Controls.Add(_startupNote);
         _startup.Checked = !isSetUp || StartsWithWindows;
+        _startup.CheckedChanged += (_, _) => ShowStartupNote();
+        ShowStartupNote();
 
         _button.Click += (_, _) => _next();
         AcceptButton = _button;
@@ -147,6 +151,10 @@ sealed class SettingsWindow : Form
             : page == _fixPage ? ("Open touchpad settings", OpenTouchpadSettings)
             : ("Done", (Action)Save);
     }
+
+    void ShowStartupNote() => (_startupNote.Text, _startupNote.ForeColor) = _startup.Checked
+        ? ("Your swipes will be ready each time you sign in.", Theme.Muted)
+        : ("After a restart, no swipes will work until you open SwipeHop.", Theme.Warning);
 
     void Continue()
     {
@@ -281,6 +289,7 @@ static class Theme
         Accent = Color.FromArgb(11, 107, 211),
         Finger = Dark ? Color.FromArgb(96, 170, 255) : Accent,
         Good = Dark ? Color.FromArgb(76, 201, 160) : Color.FromArgb(12, 138, 108),
+        Warning = Dark ? Color.FromArgb(255, 190, 80) : Color.FromArgb(170, 95, 0),
         Bad = Dark ? Color.FromArgb(255, 120, 120) : Color.FromArgb(200, 40, 50);
 
     public static GraphicsPath Rounded(RectangleF bounds, float radius)

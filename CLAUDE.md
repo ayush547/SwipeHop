@@ -9,7 +9,7 @@ Three-finger touchpad app switcher for Windows 11, aimed at non-technical users.
 ## Code map
 - `Touchpad`: raw input to finger positions. `SwipeDetector`: positions to one swipe.
 - `WindowSwitcher`: window list, order and focus. `Transition`: slide, reveal and enter animations.
-- `SettingsWindow`: device check, then the steps for turning off Windows' own swipes if they're on, then gestures and start with Windows. Opens when the user starts the app, from the tray, or at sign-in only if something needs fixing. The welcome page shows until "Done" is clicked once (`HKCU\Software\SwipeHop`, `SetUp`); otherwise its page and button follow from the device state. `GestureDemo` and `TouchpadSteps`: the pictures in it. `SwipeHop.svg` is the logo's source; `SwipeHop.ico` and `SwipeHop.png` are rendered from it. `Log`: local diagnostics, 1 MB at most.
+- `SettingsWindow`: device check, then the steps for turning off Windows' own swipes if they're on, then gestures and start with Windows. Opens when the user starts the app (again, if it is already running), from the tray, or at sign-in only if something needs fixing. The welcome page shows until "Done" is clicked once (`HKCU\Software\SwipeHop`, `SetUp`); otherwise its page and button follow from the device state. `GestureDemo` and `TouchpadSteps`: the pictures in it. `SwipeHop.svg` is the logo's source; `SwipeHop.ico` and `SwipeHop.png` are rendered from it. `Log`: local diagnostics, 1 MB at most.
 - `ShellGestures`: swipe up/down, restoring from the desktop. `EdgeGlow`: cue when there is nothing further. `Splash`: logo when the user opens the app, not at sign-in (`--startup`). Both use `FadingOverlay`.
 
 ## Learned the hard way

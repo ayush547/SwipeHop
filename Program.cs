@@ -7,8 +7,16 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
-        using var mutex = new Mutex(true, @"Local\SwipeHop", out bool first);
-        if (!first) return;
+        bool atSignIn = args.Contains(SettingsWindow.StartupArgument);
+        using var openedAgain = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SwipeHop.OpenedAgain", out bool first);
+        if (!first)
+        {
+            if (atSignIn) return;
+            // Only the app the user just opened may take focus, so pass that on to the running one.
+            Native.AllowSetForegroundWindow(Native.ASFW_ANY);
+            openedAgain.Set();
+            return;
+        }
 
         ApplicationConfiguration.Initialize();
         Application.SetColorMode(SystemColorMode.System);
@@ -57,9 +65,13 @@ static class Program
             if (e.Button == MouseButtons.Left) SettingsWindow.Open();
         };
 
+        var ui = SynchronizationContext.Current!;
+        ThreadPool.RegisterWaitForSingleObject(openedAgain,
+            (_, _) => ui.Post(_ => SettingsWindow.Open(), null), null, Timeout.Infinite, executeOnlyOnce: false);
+
         bool found = touchpad.Start();
         // At sign-in, stay out of the way unless something needs fixing.
-        if (!args.Contains(SettingsWindow.StartupArgument))
+        if (!atSignIn)
             Splash.Show(SettingsWindow.Open);
         else if (!SettingsWindow.IsWindowsSupported || Touchpad.WindowsHandlesSwipes())
             SettingsWindow.Open();
