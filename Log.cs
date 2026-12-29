@@ -5,8 +5,10 @@ static class Log
 {
     const long MaxBytes = 512 * 1024;
 
-    public static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwipeHop", "swipehop.log");
+    // Other apps, such as Notepad, can't see what the Store package writes to the usual folder.
+    public static readonly string FilePath = Path.Combine(Startup.IsPackaged
+        ? Windows.Storage.ApplicationData.Current.LocalFolder.Path
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwipeHop"), "swipehop.log");
 
     static StreamWriter? _writer = Open();
 

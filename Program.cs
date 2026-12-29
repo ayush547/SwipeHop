@@ -7,7 +7,7 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
-        bool atSignIn = args.Contains(SettingsWindow.StartupArgument);
+        bool atSignIn = Startup.IsAtSignIn(args);
         using var openedAgain = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SwipeHop.OpenedAgain", out bool first);
         if (!first)
         {

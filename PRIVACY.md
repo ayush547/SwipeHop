@@ -16,7 +16,7 @@ SwipeHop needs these to work. Apart from the log and settings below, they are us
 ## What it saves on your PC
 
 - **Settings:** whether you've finished setup, and whether to start with Windows. These are kept in the Windows registry.
-- **A log, to help solve problems:** when SwipeHop started, what each swipe did, how smooth it was, and any errors. It names an app only if switching to it failed, and never includes window titles. It is at most about 1 MB, in `%LOCALAPPDATA%\SwipeHop`, and you can delete it at any time.
+- **A log, to help solve problems:** when SwipeHop started, what each swipe did, how smooth it was, and any errors. It names an app only if switching to it failed, and never includes window titles. It is at most about 1 MB, in `%LOCALAPPDATA%\SwipeHop`, or in the app's own data folder if you installed it from the Microsoft Store. You can delete it at any time.
 
 The log leaves your PC only if you choose to share it, for example in a problem report on GitHub.
 

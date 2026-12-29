@@ -8,8 +8,8 @@
 - README and privacy policy
 
 ## Next
-1. **Beta on GitHub:** an automatic build that produces a zip, testing on other laptops and at 100% and 150% scaling, and signing if SignPath Foundation accepts the project.
-2. **Microsoft Store:** an MSIX package. It must use the `StartupTask` API for "start with Windows" instead of the Run key. `PRIVACY.md` must be public first, and updated if the app starts using new data.
+1. **Beta on GitHub:** run the automatic build and publish its zip, testing on other laptops and at 100% and 150% scaling, and signing if SignPath Foundation accepts the project.
+2. **Microsoft Store:** the MSIX builds but hasn't been installed yet: check start with Windows, Open log and the icons. Put the identity from Partner Center in `package/AppxManifest.xml`. Once live, make the Store the main download in the README. `PRIVACY.md` must be public first, and updated if the app starts using new data.
 
 ## Decisions
 - **Installer:** MSIX through the Store, which signs and hosts it. GitHub gets source and a zip. No separate EXE/MSI installer, as that needs a paid certificate and hosting.

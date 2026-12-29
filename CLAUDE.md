@@ -12,6 +12,7 @@ Three-finger touchpad app switcher for Windows 11, aimed at non-technical users.
 - `Touchpad`: raw input to finger positions. `SwipeDetector`: positions to one swipe.
 - `WindowSwitcher`: window list, order and focus. `Transition`: slide, reveal and enter animations.
 - `SettingsWindow`: device check, then the steps for turning off Windows' own swipes if they're on, then gestures and start with Windows. Opens when the user starts the app (again, if it is already running), from the tray, or at sign-in only if something needs fixing. The welcome page shows until "Done" is clicked once (`HKCU\Software\SwipeHop`, `SetUp`); otherwise its page and button follow from the device state. `GestureDemo` and `TouchpadSteps`: the pictures in it. `docs/demo.webp` in the README is `GestureDemo` rendered off-screen (dark, 720 x 560, 25 fps, one 14.4 s loop, lossless WebP): render it again if the guide changes. `SwipeHop.svg` is the logo's source; `SwipeHop.ico` and `SwipeHop.png` are rendered from it. `Log`: local diagnostics, 1 MB at most.
+- `Startup`: start with Windows, for the zip (Run key) and the Store package (startup task). `package/`: the Store manifest, and the script that makes its icons and MSIX. `.github/workflows/build.yml`: makes the zip and MSIX; a `v*` tag also drafts a release with the zip.
 - `ShellGestures`: swipe up/down, restoring from the desktop. `EdgeGlow`: cue when there is nothing further. `OrderCue`: dots showing where Shift + swipe moved a window. `Splash`: logo when the user opens the app, not at sign-in (`--startup`). All three use `FadingOverlay`.
 
 ## Learned the hard way
@@ -22,7 +23,9 @@ Three-finger touchpad app switcher for Windows 11, aimed at non-technical users.
 - Win+D again restores them. Restoring focuses the right one, then stacks others above it for a moment (seen on build 26300); `KeepFocusedOnTop` corrects this.
 - Task View's foreground window class is `XamlExplorerHostIslandWindow`; the desktop's is `Progman` or `WorkerW`.
 - Registry value `ThreeFingerSlideEnabled` = 0 means Windows' three-finger swipes are set to "Nothing". Otherwise SwipeHop ignores all swipes, so check this first if a Windows update stops it working. Undocumented; only read it.
-- MSIX apps get a private copy of most HKCU writes, so a Store build can't change touchpad settings; guide the user to Settings instead.
+- MSIX apps get a private copy of most HKCU writes, so a Store build can't change touchpad settings; guide the user to Settings instead. Files they create in AppData are hidden from other apps too, so its log is in the package's `LocalState`.
+- Programs started from an MSIX app can inherit its package identity, so `Startup.IsPackaged` looks for the manifest file instead.
+- Store versions can't start with 0, and the fourth number must be 0.
 
 ## Checking changes
 - Build with no warnings, then read `%LOCALAPPDATA%\SwipeHop\swipehop.log`: failed switches, slow frames, errors. It continues across launches. Keep window titles out of it, and app names except on failures.

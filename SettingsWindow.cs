@@ -9,14 +9,10 @@ namespace SwipeHop;
 sealed class SettingsWindow : Form
 {
     const string AppKey = @"HKEY_CURRENT_USER\SOFTWARE\SwipeHop";
-    const string RunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
 
     /// <summary>The content area at 100% scaling.</summary>
     public static readonly Size DesignSize = new(440, 498);
 
-    public const string StartupArgument = "--startup";
-
-    static readonly string StartCommand = $"\"{Environment.ProcessPath}\" {StartupArgument}";
     static SettingsWindow? _open;
 
     readonly Panel _checkPage = new() { Bounds = new(0, 0, 440, 420) };
@@ -80,7 +76,7 @@ sealed class SettingsWindow : Form
         _gesturePage.Controls.Add(new GestureDemo { Bounds = new(40, 86, 360, 280) });
         _gesturePage.Controls.Add(_startup);
         _gesturePage.Controls.Add(_startupNote);
-        _startup.Checked = !isSetUp || StartsWithWindows;
+        _startup.Checked = !isSetUp || Startup.IsEnabled;
         _startup.CheckedChanged += (_, _) => ShowStartupNote();
         ShowStartupNote();
 
@@ -170,33 +166,22 @@ sealed class SettingsWindow : Form
         var area = Screen.FromControl(this).WorkingArea;
         Location = new(area.Right - Width - 16, area.Top + (area.Height - Height) / 2);
         TopMost = true;
-        Process.Start(new ProcessStartInfo("ms-settings:devices-touchpad") { UseShellExecute = true })?.Dispose();
+        OpenWindowsSettings("devices-touchpad");
     }
+
+    static void OpenWindowsSettings(string page) =>
+        Process.Start(new ProcessStartInfo("ms-settings:" + page) { UseShellExecute = true })?.Dispose();
 
     void Save()
     {
-        StartsWithWindows = _startup.Checked;
+        // If it was turned off in Windows' startup list, only the user can turn it back on, so open that list.
+        if (!Startup.TrySet(_startup.Checked)) OpenWindowsSettings("startupapps");
         Registry.SetValue(AppKey, "SetUp", 1);
         Close();
     }
 
     // The welcome page shows until the user has finished setup once.
     static bool IsSetUp => Registry.GetValue(AppKey, "SetUp", null) is 1;
-
-    static bool StartsWithWindows
-    {
-        get
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return StartCommand.Equals(key?.GetValue("SwipeHop") as string, StringComparison.OrdinalIgnoreCase);
-        }
-        set
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) key.SetValue("SwipeHop", StartCommand);
-            else key.DeleteValue("SwipeHop", throwOnMissingValue: false);
-        }
-    }
 
     static Label Title(string text, int y)
     {
