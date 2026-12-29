@@ -5,6 +5,7 @@
 2. Slide, reveal and fade animations
 3. Swipe up/down for Task View and desktop, and the edge glow
 4. Review for leaks, performance and failure cases
+5. MIT license, chosen over GPL-3.0 and non-commercial: closed paid copies are acceptable
 
 ## Now
 Daily-use trial for a few days. If it doesn't feel better than the built-in swipe, stop here.
@@ -12,7 +13,7 @@ Daily-use trial for a few days. If it doesn't feel better than the built-in swip
 ## Next
 1. **Usable by anyone:** first-launch setup, start with Windows, pause, sensitivity, multi-monitor and scaling checks, app icon.
    Setup must detect that Windows' own three-finger swipes are still on, as left/right would fire twice.
-2. **GitHub beta:** README, MIT license, one build workflow, testers with other laptops. SignPath Foundation offers free signing for open source.
+2. **GitHub beta:** README, one build workflow, testers with other laptops. SignPath Foundation offers free signing for open source.
 3. **Microsoft Store:** MSIX, privacy policy (required for Win32 apps), listing. Keep "macOS-style" to the description, not the title (policy 10.1.1). The account, ID check and submission are done by the owner.
 
 ## Decide at packaging
