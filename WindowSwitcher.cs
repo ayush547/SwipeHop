@@ -117,7 +117,7 @@ sealed class WindowSwitcher(EdgeGlow glow)
         return DwmGetWindowAttribute(window, DWMWA_CLOAKED, out int cloaked, sizeof(int)) != 0 || cloaked == 0;
     }
 
-    static unsafe void Activate(nint window)
+    public static unsafe void Activate(nint window)
     {
         // Windows only lets the process behind the latest input take focus; an empty mouse event qualifies us.
         var input = new INPUT { Type = INPUT_MOUSE };

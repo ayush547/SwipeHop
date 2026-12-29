@@ -41,7 +41,8 @@ sealed class SettingsWindow : Form
             _open.Show();
         }
         if (_open.WindowState == FormWindowState.Minimized) _open.WindowState = FormWindowState.Normal;
-        _open.Activate();
+        // Form.Activate opens it behind other windows if the user clicked or typed during the splash.
+        WindowSwitcher.Activate(_open.Handle);
     }
 
     public SettingsWindow(bool isSetUp)
