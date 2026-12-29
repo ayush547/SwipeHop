@@ -5,6 +5,7 @@ Three-finger touchpad app switcher for Windows 11, aimed at non-technical users.
 - Rely on Windows' own behavior (Win+Tab, Win+D) and change users' Windows setup as little as possible.
 - Prefer the simple, elegant fix. Read the actual window state instead of keeping flags.
 - One swipe is one step, whatever the distance. Window order is fixed, not most recently used. Minimized windows are skipped by design.
+- Left/right only switches windows on the display the cursor is on, even if focus is on another. Up/down are Windows' own and affect all displays.
 
 ## Code map
 - `Touchpad`: raw input to finger positions. `SwipeDetector`: positions to one swipe.

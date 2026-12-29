@@ -111,6 +111,8 @@ static unsafe class Native
     [DllImport("user32")] public static extern nint GetWindow(nint window, uint command);
     [DllImport("user32")] public static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32")] public static extern nint GetForegroundWindow();
+    [DllImport("user32")] public static extern uint GetMessagePos();
+    [DllImport("user32")] public static extern int GetMessageTime();
     [DllImport("user32")] public static extern bool SetForegroundWindow(nint window);
     [DllImport("user32")] public static extern bool AllowSetForegroundWindow(int processId);
     [DllImport("user32")] public static extern nint GetLastActivePopup(nint window);

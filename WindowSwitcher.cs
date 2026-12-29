@@ -4,7 +4,7 @@ using static SwipeHop.Native;
 
 namespace SwipeHop;
 
-/// <summary>Steps through open windows in a fixed order: oldest on the left, newest on the right.</summary>
+/// <summary>Steps through the open windows on the cursor's display in a fixed order: oldest on the left, newest on the right.</summary>
 sealed class WindowSwitcher(EdgeGlow glow)
 {
     // Minimized windows and those on other desktops stay here so they keep their place.
@@ -14,18 +14,25 @@ sealed class WindowSwitcher(EdgeGlow glow)
 
     public async void Switch(int step)
     {
-        var topDown = Refresh();
+        var all = Refresh();
+        // Where the cursor was at the swipe: it may have moved on if the swipe waited for an animation.
+        uint position = GetMessagePos();
+        var display = Screen.FromPoint(new Point((short)position, (short)(position >> 16)));
+        var topDown = all.FindAll(w => Screen.FromHandle(w).Equals(display));
         var open = _order.Where(topDown.Contains).ToList();
         if (open.Count == 0) return;
 
         string cameFrom = ClassName(GetForegroundWindow());
-        int current = open.IndexOf(FocusedWindow());
+        nint from = FocusedWindow();
+        // Focus is on another display: step from the front window on this one.
+        if (all.Contains(from) && !topDown.Contains(from)) from = topDown[0];
+        int current = open.IndexOf(from);
         // Nothing switchable has focus, such as the desktop: return to the last used window.
         int next = current < 0 ? open.IndexOf(topDown[0]) : current + step;
         string direction = step > 0 ? "next" : "previous";
         if (next < 0 || next >= open.Count)
         {
-            glow.Show(open[current], step > 0 ? Edge.Right : Edge.Left);
+            glow.Show(from, step > 0 ? Edge.Right : Edge.Left);
             Log.Write($"{direction}: at the end ({current + 1}/{open.Count})");
             return;
         }
@@ -33,7 +40,7 @@ sealed class WindowSwitcher(EdgeGlow glow)
         nint target = open[next];
         // The last used window is already in view, so there is nothing to animate.
         if (current < 0) Activate(target);
-        else _transition.Run(open[current], target, step, () => Activate(target));
+        else _transition.Run(from, target, step, () => Activate(target));
 
         int id = ++_switches;
         await Task.Delay(150);

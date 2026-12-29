@@ -18,7 +18,7 @@ sealed unsafe class Transition : NativeWindow
         ExStyle = (int)(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE),
     });
 
-    /// <summary>Calls <paramref name="activate"/> once the real windows are hidden behind the animation.</summary>
+    /// <summary>Both windows must be on the same display. Calls <paramref name="activate"/> once the real windows are hidden behind the animation.</summary>
     // shortcut: blocks the UI thread, so a swipe made mid-animation waits for it to end; move to its own thread if that is felt.
     public void Run(nint from, nint to, int step, Action activate)
     {
@@ -29,10 +29,9 @@ sealed unsafe class Transition : NativeWindow
         }
 
         var screen = Screen.FromHandle(to);
-        bool sameScreen = Screen.FromHandle(from).Equals(screen);
-        bool slide = sameScreen && IsZoomed(from) && IsZoomed(to);
+        bool slide = IsZoomed(from) && IsZoomed(to);
         // The target already shows behind a smaller window, so only that window moves.
-        bool reveal = sameScreen && !IsZoomed(from)
+        bool reveal = !IsZoomed(from)
             && WindowSwitcher.OpenWindows().Find(w => IsZoomed(w) && Screen.FromHandle(w).Equals(screen)) == to;
         // Between two smaller windows the target may be partly in view, and moving it would show it twice.
         double enterOffset = IsZoomed(from) || IsZoomed(to) ? EnterOffset : 0;
@@ -73,6 +72,7 @@ sealed unsafe class Transition : NativeWindow
             SetWindowPos(Handle, HWND_TOPMOST, area.X, area.Y, area.Width, area.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
             UpdateWindow(Handle);
             DwmFlush();
+            int waited = Environment.TickCount - GetMessageTime();
             activate();
             activated = true;
 
@@ -90,7 +90,7 @@ sealed unsafe class Transition : NativeWindow
             }
             Draw(1);
             DwmFlush();
-            Log.Write($"{(slide ? "slide" : reveal ? "reveal" : "enter")}: {frames} frames in {elapsed:0} ms, slowest {worst:0.0} ms");
+            Log.Write($"{(slide ? "slide" : reveal ? "reveal" : "enter")}: {frames} frames in {elapsed:0} ms, slowest {worst:0.0} ms, started {waited} ms after the swipe");
         }
         finally
         {
