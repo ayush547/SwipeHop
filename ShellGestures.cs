@@ -13,7 +13,7 @@ sealed class ShellGestures(EdgeGlow glow)
     {
         // Only after our own swipe down, so that up still opens Task View on an empty desktop.
         if (_leftForDesktop && RestoreFromDesktop()) return;
-        bool inTaskView = IsTaskView(ClassName(GetForegroundWindow()));
+        bool inTaskView = IsTaskViewOpen();
         if (inTaskView) glow.Show(GetForegroundWindow(), Edge.Bottom);
         else PressWinAnd(VK_TAB);
         Log.Write(inTaskView ? "up: already in Task View" : "up: open Task View");
@@ -21,7 +21,7 @@ sealed class ShellGestures(EdgeGlow glow)
 
     public void Down()
     {
-        if (IsTaskView(ClassName(GetForegroundWindow())))
+        if (IsTaskViewOpen())
         {
             PressWinAnd(VK_TAB);
             Log.Write("down: close Task View");
@@ -62,7 +62,7 @@ sealed class ShellGestures(EdgeGlow glow)
         }
     }
 
-    static bool IsTaskView(string className) => className == "XamlExplorerHostIslandWindow";
+    public static bool IsTaskViewOpen() => ClassName(GetForegroundWindow()) == "XamlExplorerHostIslandWindow";
 
     // The desktop also has focus after a click on it, so check that nothing is open too.
     // "Show desktop" can't minimize windows without a minimize button, such as dialogs, so those don't count.

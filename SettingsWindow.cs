@@ -8,6 +8,7 @@ namespace SwipeHop;
 /// <summary>Checks that SwipeHop can work on this PC, shows the gestures and offers to start with Windows.</summary>
 sealed class SettingsWindow : Form
 {
+    const string AppKey = @"HKEY_CURRENT_USER\SOFTWARE\SwipeHop";
     const string RunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
 
     /// <summary>The content area at 100% scaling.</summary>
@@ -21,6 +22,7 @@ sealed class SettingsWindow : Form
     readonly Panel _checkPage = new() { Bounds = new(0, 0, 440, 420) };
     readonly Panel _fixPage = new() { Bounds = new(0, 0, 440, 420) };
     readonly Panel _gesturePage = new() { Bounds = new(0, 0, 440, 420) };
+    readonly PictureBox _logo = new() { Image = LoadLogo(), SizeMode = PictureBoxSizeMode.Zoom, Bounds = new(184, 24, 72, 72) };
     readonly Label _title = Title("", 112);
     readonly Label _summary = MakeLabel(new(30, 156, 380, 24), 10.5f, Theme.Muted, ContentAlignment.MiddleCenter);
     readonly Label _verdict = MakeLabel(new(20, 384, 400, 28), 12, Theme.Good, ContentAlignment.MiddleCenter, "Segoe UI Semibold");
@@ -61,12 +63,7 @@ sealed class SettingsWindow : Form
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
 
-        _checkPage.Controls.Add(new PictureBox
-        {
-            Image = LoadLogo(),
-            SizeMode = PictureBoxSizeMode.Zoom,
-            Bounds = new(184, 24, 72, 72),
-        });
+        _checkPage.Controls.Add(_logo);
         _checkPage.Controls.Add(_title);
         _checkPage.Controls.Add(_summary);
         _checkPage.Controls.Add(_verdict);
@@ -109,7 +106,12 @@ sealed class SettingsWindow : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _timer.Dispose();
+        if (disposing)
+        {
+            _timer.Dispose();
+            _logo.Image?.Dispose();
+            Icon?.Dispose();
+        }
         base.Dispose(disposing);
     }
 
@@ -174,16 +176,12 @@ sealed class SettingsWindow : Form
     void Save()
     {
         StartsWithWindows = _startup.Checked;
-        IsSetUp = true;
+        Registry.SetValue(AppKey, "SetUp", 1);
         Close();
     }
 
     // The welcome page shows until the user has finished setup once.
-    static bool IsSetUp
-    {
-        get => Registry.GetValue(@"HKEY_CURRENT_USER\SOFTWARE\SwipeHop", "SetUp", null) is 1;
-        set => Registry.SetValue(@"HKEY_CURRENT_USER\SOFTWARE\SwipeHop", "SetUp", value ? 1 : 0);
-    }
+    static bool IsSetUp => Registry.GetValue(AppKey, "SetUp", null) is 1;
 
     static bool StartsWithWindows
     {

@@ -65,6 +65,14 @@ static unsafe class Native
     /// <summary>The focused app's main window, even while one of its dialogs has focus.</summary>
     public static nint FocusedWindow() => GetAncestor(GetForegroundWindow(), GA_ROOTOWNER);
 
+    /// <summary>False if the user turned off animation effects in Windows.</summary>
+    public static bool AnimationsEnabled()
+    {
+        int enabled = 1;
+        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled, 0);
+        return enabled != 0;
+    }
+
     public static string ClassName(nint window)
     {
         char* name = stackalloc char[256];

@@ -42,11 +42,14 @@ class FadingOverlay : NativeWindow
         {
             _beforeFadeOut = null;
             _timer.Stop();
-            action();
-            // The action may take a while, such as opening a window, so start the fade only now.
-            (_fadeInMs, _holdMs, t, fadeOutAt) = (0, 0, 0, 0);
-            _clock.Restart();
-            _timer.Start();
+            try { action(); }
+            finally
+            {
+                // The action may take a while, such as opening a window, so start the fade only now.
+                (_fadeInMs, _holdMs, t, fadeOutAt) = (0, 0, 0, 0);
+                _clock.Restart();
+                _timer.Start();
+            }
         }
         if (t >= fadeOutAt + _fadeOutMs)
         {

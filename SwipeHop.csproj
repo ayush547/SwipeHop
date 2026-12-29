@@ -9,6 +9,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Keeps the developer's folder names out of the app and its logs. -->
+    <PathMap>$(MSBuildProjectDirectory)=/SwipeHop</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
     <ApplicationIcon>SwipeHop.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

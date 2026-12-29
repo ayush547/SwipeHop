@@ -44,7 +44,8 @@ static class Program
 
         void Step(int step)
         {
-            if (!shell.RestoreFromDesktop()) switcher.Switch(step);
+            // Windows can't be switched from behind Task View.
+            if (!ShellGestures.IsTaskViewOpen() && !shell.RestoreFromDesktop()) switcher.Switch(step);
         }
 
         var menu = new ContextMenuStrip();
@@ -72,7 +73,10 @@ static class Program
         bool found = touchpad.Start();
         // At sign-in, stay out of the way unless something needs fixing.
         if (!atSignIn)
-            Splash.Show(SettingsWindow.Open);
+        {
+            if (Native.AnimationsEnabled()) Splash.Show(SettingsWindow.Open);
+            else SettingsWindow.Open();
+        }
         else if (!SettingsWindow.IsWindowsSupported || Touchpad.WindowsHandlesSwipes())
             SettingsWindow.Open();
         else if (!found)

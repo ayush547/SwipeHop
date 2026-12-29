@@ -152,11 +152,4 @@ sealed unsafe class Transition : NativeWindow
         }
         base.WndProc(ref m);
     }
-
-    static bool AnimationsEnabled()
-    {
-        int enabled = 1;
-        SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled, 0);
-        return enabled != 0;
-    }
 }
