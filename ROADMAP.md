@@ -6,11 +6,13 @@
 - Setup and settings in one window, with a device check and an animated guide
 - Start with Windows, and a small local log
 - README and privacy policy
-- 1.0.0 on GitHub, as a zip
+- 1.0.0 on the Microsoft Store and on GitHub, as a zip
 
 ## Next
-1. **Testing on other PCs:** other laptops, and 100% and 150% scaling. Sign the zip if SignPath Foundation accepts the project.
-2. **Microsoft Store:** the name was reserved on 30 December 2026 and lapses after three months without a submission. The MSIX builds but hasn't been installed yet: check start with Windows, Open log and the icons. Once live, make the Store the main download in the README. Update `PRIVACY.md` if the app starts using new data.
+1. **Wider compatibility:** more laptop models, and 100% and 150% scaling.
+2. **Signed zip**, if SignPath Foundation accepts the project.
+
+Update `PRIVACY.md` if the app starts using new data.
 
 ## Decisions
 - **Installer:** MSIX through the Store, which signs and hosts it. GitHub gets source and a zip. No separate EXE/MSI installer, as that needs a paid certificate and hosting.
@@ -26,6 +28,6 @@
 - The order of windows resets when SwipeHop restarts.
 - If SwipeHop is turned off in Windows' Startup apps list, the zip version's settings still show "Start with Windows" on.
 - Protected video may flash black for about 0.2 s when a window fades in over it.
-- Swipes may not work while an administrator app, such as Task Manager, is in front: Windows keeps input for those apps away from normal ones. Not confirmed for left/right.
+- Swipes may not work while an administrator app, such as Task Manager, is in front: Windows keeps input for those apps away from normal ones.
 - Another app may show for 10-30 ms when returning from the desktop.
-- The glow may be hidden behind Task View. Not confirmed.
+- The glow may be hidden behind Task View.

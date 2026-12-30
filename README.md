@@ -27,18 +27,23 @@ One swipe moves to the next app, with a smooth animation. There's no app list to
 
 ## Install
 
-1. Download the zip from [Releases](https://github.com/ayush547/SwipeHop/releases) and extract it to a folder you'll keep.
-2. Open `SwipeHop.exe`. Windows may warn you because the app isn't signed yet: choose **More info**, then **Run anyway**.
-3. Follow the steps on screen. Windows uses the same swipes, so SwipeHop shows you how to turn its own off: in touchpad settings, open **Three-finger gestures** and set **Swipes** to **Nothing**.
+**[Get SwipeHop from the Microsoft Store](https://apps.microsoft.com/detail/9MT3KDXVFBZ9)**. It's free, and the Store keeps it up to date.
+
+Open SwipeHop and follow the steps on screen. Windows uses the same swipes, so SwipeHop shows you how to turn its own off: in touchpad settings, open **Three-finger gestures** and set **Swipes** to **Nothing**.
 
 SwipeHop then runs quietly near the clock. Click its icon to open settings.
 
+### Without the Store
+
+1. Download the zip from [Releases](https://github.com/ayush547/SwipeHop/releases) and extract it to a folder you'll keep.
+2. Open `SwipeHop.exe`. Windows may warn you because the zip version isn't signed: choose **More info**, then **Run anyway**.
+
 ## Uninstall
 
-1. In SwipeHop's settings, turn off **Start with Windows**.
-2. Right-click its icon near the clock and choose **Exit**.
-3. Delete the SwipeHop folder. To remove its log too, delete `%LOCALAPPDATA%\SwipeHop`.
-4. In Windows' touchpad settings, set the three-finger **Swipes** back to what you prefer.
+- **From the Store:** right-click SwipeHop in Start and choose **Uninstall**.
+- **From the zip:** in SwipeHop's settings, turn off **Start with Windows**. Right-click its icon near the clock and choose **Exit**, then delete the SwipeHop folder. To remove its log too, delete `%LOCALAPPDATA%\SwipeHop`.
+
+Then, in Windows' touchpad settings, set the three-finger **Swipes** back to what you prefer.
 
 ## Known limits
 
