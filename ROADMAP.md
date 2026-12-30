@@ -6,10 +6,11 @@
 - Setup and settings in one window, with a device check and an animated guide
 - Start with Windows, and a small local log
 - README and privacy policy
+- 1.0.0 on GitHub, as a zip
 
 ## Next
-1. **Beta on GitHub:** run the automatic build and publish its zip, testing on other laptops and at 100% and 150% scaling, and signing if SignPath Foundation accepts the project.
-2. **Microsoft Store:** the MSIX builds but hasn't been installed yet: check start with Windows, Open log and the icons. Put the identity from Partner Center in `package/AppxManifest.xml`. Once live, make the Store the main download in the README. `PRIVACY.md` must be public first, and updated if the app starts using new data.
+1. **Testing on other PCs:** other laptops, and 100% and 150% scaling. Sign the zip if SignPath Foundation accepts the project.
+2. **Microsoft Store:** the name was reserved on 30 December 2026 and lapses after three months without a submission. The MSIX builds but hasn't been installed yet: check start with Windows, Open log and the icons. Once live, make the Store the main download in the README. Update `PRIVACY.md` if the app starts using new data.
 
 ## Decisions
 - **Installer:** MSIX through the Store, which signs and hosts it. GitHub gets source and a zip. No separate EXE/MSI installer, as that needs a paid certificate and hosting.

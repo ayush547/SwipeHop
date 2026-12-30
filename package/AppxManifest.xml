@@ -4,12 +4,11 @@
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap desktop rescap">
-  <!-- Placeholders: copy Name, Publisher and PublisherDisplayName from Partner Center once the app name is reserved.
-       build.ps1 sets the version. -->
-  <Identity Name="SwipeHop" Publisher="CN=SwipeHop" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <!-- Name, Publisher and PublisherDisplayName must match Partner Center exactly. build.ps1 sets the version. -->
+  <Identity Name="Ayush547.SwipeHop" Publisher="CN=C50406D3-A017-43B5-9F8D-BF4D1E93CD1E" Version="1.0.0.0" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>SwipeHop</DisplayName>
-    <PublisherDisplayName>Ayush Singh</PublisherDisplayName>
+    <PublisherDisplayName>Ayush547</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
