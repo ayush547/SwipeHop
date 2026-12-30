@@ -18,7 +18,7 @@ sealed class TouchpadSteps : Control
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.ScaleTransform(Width / 360f, Height / 262f);
-        FillBox(g, new(0, 0, 359, 261), Card, 1, 14);
+        FillBox(g, new(0, 0, 359, 261), Card, 1, 6);
 
         using var words = new Font("Segoe UI", 14, GraphicsUnit.Pixel);
         using var strong = new Font("Segoe UI Semibold", 14, GraphicsUnit.Pixel);

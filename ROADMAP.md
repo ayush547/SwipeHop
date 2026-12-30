@@ -23,7 +23,7 @@
 ## Known limits
 - With focus on another display, a swipe steps from the front window on the cursor's display, so an always-on-top window there counts as the current one.
 - The order of windows resets when SwipeHop restarts.
-- If SwipeHop is turned off in Windows' Startup apps list, settings still shows "Start with Windows" ticked.
+- If SwipeHop is turned off in Windows' Startup apps list, the zip version's settings still show "Start with Windows" on.
 - Protected video may flash black for about 0.2 s when a window fades in over it.
 - Swipes may not work while an administrator app, such as Task Manager, is in front: Windows keeps input for those apps away from normal ones. Not confirmed for left/right.
 - Another app may show for 10-30 ms when returning from the desktop.

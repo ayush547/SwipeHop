@@ -35,7 +35,7 @@ SwipeHop then runs quietly near the clock. Click its icon to open settings.
 
 ## Uninstall
 
-1. In SwipeHop's settings, untick **Start SwipeHop with Windows** and click **Done**.
+1. In SwipeHop's settings, turn off **Start with Windows**.
 2. Right-click its icon near the clock and choose **Exit**.
 3. Delete the SwipeHop folder. To remove its log too, delete `%LOCALAPPDATA%\SwipeHop`.
 4. In Windows' touchpad settings, set the three-finger **Swipes** back to what you prefer.

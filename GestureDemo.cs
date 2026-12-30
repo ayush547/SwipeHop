@@ -9,11 +9,12 @@ sealed class GestureDemo : Control
 {
     const double StepMs = 2400;
 
-    static readonly RectangleF Display = new(75, 14, 210, 118), Pad = new(127, 146, 106, 58), ShiftKey = new(61, 160, 52, 30);
+    static readonly RectangleF Display = new(75, 2, 210, 118), Pad = new(127, 134, 106, 58), ShiftKey = new(61, 148, 52, 30);
     static readonly Color
-        AppA = Color.FromArgb(255, 122, 89), AppB = Color.FromArgb(18, 181, 165), AppC = Color.FromArgb(255, 184, 64);
+        AppA = Color.FromArgb(74, 144, 226), AppB = Color.FromArgb(108, 120, 138), AppC = Color.FromArgb(152, 162, 178);
+    static readonly RectangleF[] CaptionBoxes = [new(0, 206, 176, 33), new(183, 206, 176, 33), new(0, 246, 176, 33), new(183, 246, 176, 33)];
     static readonly (string Arrow, string Text)[] Captions =
-        [("\u2190  \u2192", "Switch apps"), ("\u2191", "All windows"), ("\u2193", "Desktop"), ("\u2190  \u2192", "Reorder apps")];
+        [("\u2190  \u2192", "Switch apps"), ("\u2191", "All windows"), ("\u2193", "Desktop"), ("\u2190  \u2192", "Reorder")];
 
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
     readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -54,7 +55,7 @@ sealed class GestureDemo : Control
         _clock.Restart();
     }
 
-    int? CaptionAt(Point p) => p.Y * 280 / Height < 208 ? null : Math.Clamp((p.X * 360 / Width - 4) / 88, 0, Captions.Length - 1);
+    int? CaptionAt(Point p) => Array.FindIndex(CaptionBoxes, box => box.Contains(p.X * 360f / Width, p.Y * 280f / Height)) is >= 0 and var i ? i : null;
 
     protected override void OnPaint(PaintEventArgs e) => Draw(e.Graphics, _clock.Elapsed.TotalMilliseconds);
 
@@ -69,23 +70,21 @@ sealed class GestureDemo : Control
 
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.ScaleTransform(Width / 360f, Height / 280f);
-        using (var card = Theme.Rounded(new(0, 0, 359, 279), 14)) Fill(g, card, Theme.Card);
-
         using (var display = Theme.Rounded(Display, 9))
         {
             var state = g.Save();
             g.SetClip(display);
-            using (var wallpaper = new LinearGradientBrush(Display, Color.FromArgb(18, 181, 165), Color.FromArgb(11, 107, 211), 45f))
-                g.FillRectangle(wallpaper, Display);
+            Fill(g, display, Theme.Card);
+            FillBox(g, Display, Theme.Accent, 0.25f, 9); // The desktop.
             DrawApps(g, step, swipe, shown);
             g.Restore(state);
-            using var frame = new Pen(Theme.Text, 3);
+            using var frame = new Pen(Theme.Muted, 1.5f);
             g.DrawPath(frame, display);
         }
 
         using (var pad = Theme.Rounded(Pad, 8))
         {
-            Fill(g, pad, Theme.Back);
+            Fill(g, pad, Theme.Card);
             using var outline = new Pen(Theme.Muted, 1.2f);
             g.DrawPath(outline, pad);
         }
@@ -148,17 +147,20 @@ sealed class GestureDemo : Control
 
     static void DrawCaptions(Graphics g, int active)
     {
-        using var arrows = new Font("Segoe UI Semibold", 18, GraphicsUnit.Pixel);
+        using var arrows = new Font("Segoe UI Semibold", 17, GraphicsUnit.Pixel);
         using var words = new Font("Segoe UI", 13, GraphicsUnit.Pixel);
-        using var center = new StringFormat { Alignment = StringAlignment.Center };
+        using var left = new StringFormat { LineAlignment = StringAlignment.Center };
+        using var right = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center };
         for (int i = 0; i < Captions.Length; i++)
         {
+            var box = CaptionBoxes[i];
+            FillBox(g, box, Theme.Card, 1, 5);
+            if (i == active) FillBox(g, box, Theme.Accent, 0.3f, 5);
             using var brush = new SolidBrush(i == active ? Theme.Text : Theme.Muted);
-            bool withShift = i == 3;
-            if (withShift) g.DrawString("Shift", words, brush, 48 + i * 88 - 24, 218, center);
-            g.DrawString(Captions[i].Arrow, arrows, brush, 48 + i * 88 + (withShift ? 17 : 0), 214, center);
-            g.DrawString(Captions[i].Text, words, brush, 48 + i * 88, 240, center);
-            if (i == active) FillBox(g, new(33 + i * 88, 264, 30, 3), Theme.Accent, 1, 1.5f);
+            var text = RectangleF.Inflate(box, -9, 0);
+            g.DrawString(Captions[i].Text, words, brush, text, left);
+            g.DrawString(Captions[i].Arrow, arrows, brush, Shift(text, 0, -2), right);
+            if (i == 3) g.DrawString("Shift", words, brush, Shift(text, -46, 0), right);
         }
     }
 

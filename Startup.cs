@@ -26,7 +26,8 @@ static class Startup
         {
             if (IsPackaged) return IsOn(Wait(async () => (await StartupTask.GetAsync(TaskId)).State));
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return Command.Equals(key?.GetValue("SwipeHop") as string, StringComparison.OrdinalIgnoreCase);
+            // It may point to an older copy in another folder; TrySet then moves it to this one.
+            return key?.GetValue("SwipeHop") is string;
         }
     }
 

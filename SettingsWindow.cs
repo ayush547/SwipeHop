@@ -13,21 +13,28 @@ sealed class SettingsWindow : Form
     /// <summary>The content area at 100% scaling.</summary>
     public static readonly Size DesignSize = new(440, 498);
 
+    const string MinimizedNote = "Minimized apps are skipped. Restore one to include it.";
+
     static SettingsWindow? _open;
 
-    readonly Panel _checkPage = new() { Bounds = new(0, 0, 440, 420) };
-    readonly Panel _fixPage = new() { Bounds = new(0, 0, 440, 420) };
-    readonly Panel _gesturePage = new() { Bounds = new(0, 0, 440, 420) };
-    readonly PictureBox _logo = new() { Image = LoadLogo(), SizeMode = PictureBoxSizeMode.Zoom, Bounds = new(184, 24, 72, 72) };
-    readonly Label _title = Title("", 112);
-    readonly Label _summary = MakeLabel(new(30, 156, 380, 24), 10.5f, Theme.Muted, ContentAlignment.MiddleCenter);
-    readonly Label _verdict = MakeLabel(new(20, 384, 400, 28), 12, Theme.Good, ContentAlignment.MiddleCenter, "Segoe UI Semibold");
-    readonly CheckRow _windows, _touchpad;
-    readonly CheckBox _startup = new() { Text = "Start SwipeHop with Windows", AutoSize = true, Location = new(42, 371) };
-    readonly Label _startupNote = MakeLabel(new(42, 397, 378, 22), 9.5f, Theme.Muted);
-    readonly RoundedButton _button = new() { Bounds = new(40, 432, 360, 42) };
+    enum Page { Check, Touchpad, Gestures, Finish, Settings }
+
+    const int Edge = 24, RowWidth = 392;
+
+    readonly Dictionary<Page, Panel> _pages = Enum.GetValues<Page>().ToDictionary(page => page, _ => new Panel { Bounds = new(0, 0, 440, 436), Visible = false });
+    readonly Bitmap _logo = LoadLogo();
+    readonly Label _title = Title("", 92);
+    readonly Label _summary = Note("", 130, 22);
+    readonly Label _verdict = MakeLabel(new(Edge - 3, 364, RowWidth, 28), 11, Theme.Good, "Segoe UI Semibold");
+    readonly InfoRow _windows = new() { Bounds = new(Edge, 168, RowWidth, 88) }, _touchpad = new() { Bounds = new(Edge, 264, RowWidth, 88) };
+    readonly SwitchRow _startup = new() { Size = new(RowWidth, 68) };
+    readonly Label _progress = MakeLabel(new(Edge - 3, 450, 100, 22), 9.5f, Theme.Muted);
+    readonly RoundedButton _button = new() { Bounds = new(296, 442, 120, 34) };
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 500 };
-    bool _welcomed;
+    readonly bool _isSetUp;
+    // Where the user is, although a missing requirement or Windows' own swipes take over the window until fixed.
+    Page _page;
+    bool _touchpadStep;
     Action _next = () => { };
 
     public static bool IsWindowsSupported => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
@@ -36,6 +43,8 @@ sealed class SettingsWindow : Form
     {
         if (_open is null)
         {
+            // After an update, the entry may still start an older copy in another folder.
+            if (Startup.IsEnabled) Startup.TrySet(true);
             _open = new SettingsWindow(IsSetUp);
             _open.FormClosed += (_, _) => _open = null;
             _open.Show();
@@ -60,34 +69,43 @@ sealed class SettingsWindow : Form
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
 
-        _checkPage.Controls.Add(_logo);
-        _checkPage.Controls.Add(_title);
-        _checkPage.Controls.Add(_summary);
-        _checkPage.Controls.Add(_verdict);
-        _windows = new(_checkPage, 218);
-        _touchpad = new(_checkPage, 302);
+        _pages[Page.Check].Controls.AddRange([Logo(), _title, _summary, _windows, _touchpad, _verdict]);
 
-        _fixPage.Controls.Add(Title("One setting to change", 14));
-        _fixPage.Controls.Add(Note("Windows reacts to the same swipes, so turn its own off.", 54, 22));
-        _fixPage.Controls.Add(new TouchpadSteps { Bounds = new(40, 88, 360, 262) });
-        _fixPage.Controls.Add(Note("This page moves on by itself once it's done.\nIf you ever remove SwipeHop, turn the setting back on.", 362, 44));
+        _pages[Page.Touchpad].Controls.AddRange([
+            Title("One setting to change", 20),
+            Note("Windows reacts to the same swipes, so turn its own off.", 58, 22),
+            new TouchpadSteps { Bounds = new(Edge, 90, RowWidth, 285) },
+            Note("This page moves on by itself once it's done.\nIf you ever remove SwipeHop, turn the setting back on.", 386, 44)]);
 
-        _gesturePage.Controls.Add(Title("Swipe with three fingers", 14));
-        _gesturePage.Controls.Add(Note("Minimized apps are skipped. Restore one to include it.", 54, 22));
-        _gesturePage.Controls.Add(new GestureDemo { Bounds = new(40, 86, 360, 280) });
-        _gesturePage.Controls.Add(_startup);
-        _gesturePage.Controls.Add(_startupNote);
+        _pages[Page.Gestures].Controls.AddRange([
+            Title("Swipe with three fingers", 20),
+            new GestureDemo { Bounds = new(Edge, 66, RowWidth, 305) },
+            Note(MinimizedNote, 384, 22)]);
+
+        _pages[Page.Finish].Controls.AddRange([
+            Logo(),
+            Title("You're all set", 92),
+            Note("SwipeHop runs quietly near the clock.\nClick its icon to open settings.", 130, 44)]);
+
+        var status = new InfoRow { Bounds = new(Edge, 72, RowWidth, 68) };
+        status.Set(true, "Swipes are working", "Touchpad found, and Windows' own swipes are off.");
+        var guide = new LinkRow("Show gestures", "See the guide again.") { Bounds = new(Edge, 224, RowWidth, 68) };
+        guide.Click += (_, _) => GoTo(Page.Gestures);
+        _pages[Page.Settings].Controls.AddRange([Title("Settings", 20), status, guide, Note(MinimizedNote, 304, 22)]);
+
+        _isSetUp = isSetUp;
+        _page = isSetUp ? Page.Settings : Page.Check;
+        _startup.Location = new(Edge, isSetUp ? 148 : 192);
         _startup.Checked = !isSetUp || Startup.IsEnabled;
-        _startup.CheckedChanged += (_, _) => ShowStartupNote();
-        ShowStartupNote();
+        if (isSetUp) _startup.CheckedChanged += (_, _) => SaveStartup();
+        _pages[isSetUp ? Page.Settings : Page.Finish].Controls.Add(_startup);
 
         _button.Click += (_, _) => _next();
         AcceptButton = _button;
-        Controls.AddRange([_button, _checkPage, _fixPage, _gesturePage]);
+        Controls.AddRange([_button, _progress, .. _pages.Values]);
         ResumeLayout(false);
         PerformLayout();
 
-        _welcomed = isSetUp;
         _timer.Tick += (_, _) => CheckDevice();
         _timer.Start();
         CheckDevice();
@@ -106,7 +124,7 @@ sealed class SettingsWindow : Form
         if (disposing)
         {
             _timer.Dispose();
-            _logo.Image?.Dispose();
+            _logo.Dispose();
             Icon?.Dispose();
         }
         base.Dispose(disposing);
@@ -140,24 +158,28 @@ sealed class SettingsWindow : Form
             touchpad ? "Found. It can track three fingers."
                 : "Not found. Connect it if it's external. For a built-in one, the laptop's maker may offer a precision touchpad driver.");
 
-        var page = !canWork || !_welcomed ? _checkPage : conflict ? _fixPage : _gesturePage;
-        foreach (var each in new[] { _checkPage, _fixPage, _gesturePage }) each.Visible = each == page;
+        var page = !canWork ? Page.Check : conflict && _page != Page.Check ? Page.Touchpad : _page;
+        foreach (var (key, panel) in _pages) panel.Visible = key == page;
         // Setting TopMost brings the window forward even when nothing changes, which would close the tray menu.
-        if (TopMost && page != _fixPage) TopMost = false;
+        if (TopMost && page != Page.Touchpad) TopMost = false;
+
+        _touchpadStep = conflict || _touchpadStep && page != Page.Check;
+        int skipped = _touchpadStep ? 0 : 1;
+        _progress.Text = _isSetUp || !canWork ? "" : $"{(int)page + 1 - (page > Page.Touchpad ? skipped : 0)} of {4 - skipped}";
 
         (_button.Text, _next) = !canWork ? ("Exit SwipeHop", Application.Exit)
-            : page == _checkPage ? ("Next", Continue)
-            : page == _fixPage ? ("Open touchpad settings", OpenTouchpadSettings)
-            : ("Done", (Action)Save);
+            : page == Page.Touchpad ? ("Open touchpad settings", OpenTouchpadSettings)
+            : page == Page.Finish ? ("Done", Finish)
+            : _isSetUp ? ("Back", () => GoTo(Page.Settings))
+            : ("Next", (Action)(() => GoTo(page == Page.Check ? Page.Gestures : Page.Finish)));
+        _button.Visible = page != Page.Settings;
+        int width = TextRenderer.MeasureText(_button.Text, _button.Font).Width + LogicalToDeviceUnits(44);
+        _button.SetBounds(ClientSize.Width - LogicalToDeviceUnits(Edge) - width, 0, width, 0, BoundsSpecified.X | BoundsSpecified.Width);
     }
 
-    void ShowStartupNote() => (_startupNote.Text, _startupNote.ForeColor) = _startup.Checked
-        ? ("Your swipes will be ready each time you sign in.", Theme.Muted)
-        : ("After a restart, no swipes will work until you open SwipeHop.", Theme.Warning);
-
-    void Continue()
+    void GoTo(Page page)
     {
-        _welcomed = true;
+        _page = page;
         CheckDevice();
     }
 
@@ -173,10 +195,17 @@ sealed class SettingsWindow : Form
     static void OpenWindowsSettings(string page) =>
         Process.Start(new ProcessStartInfo("ms-settings:" + page) { UseShellExecute = true })?.Dispose();
 
-    void Save()
+    void SaveStartup()
     {
-        // If it was turned off in Windows' startup list, only the user can turn it back on, so open that list.
-        if (!Startup.TrySet(_startup.Checked)) OpenWindowsSettings("startupapps");
+        if (Startup.TrySet(_startup.Checked)) return;
+        // It was turned off in Windows' startup list, and only the user can turn it back on, so open that list.
+        _startup.Checked = false;
+        OpenWindowsSettings("startupapps");
+    }
+
+    void Finish()
+    {
+        SaveStartup();
         Registry.SetValue(AppKey, "SetUp", 1);
         Close();
     }
@@ -184,49 +213,29 @@ sealed class SettingsWindow : Form
     // The welcome page shows until the user has finished setup once.
     static bool IsSetUp => Registry.GetValue(AppKey, "SetUp", null) is 1;
 
+    PictureBox Logo() => new() { Image = _logo, SizeMode = PictureBoxSizeMode.Zoom, Bounds = new(Edge, 24, 56, 56) };
+
     static Label Title(string text, int y)
     {
-        var label = MakeLabel(new(10, y, 420, 40), 18, Theme.Text, ContentAlignment.MiddleCenter, "Segoe UI Semibold");
+        var label = MakeLabel(new(Edge - 6, y, RowWidth + 6, 36), 17, Theme.Text, "Segoe UI Semibold");
         label.Text = text;
         return label;
     }
 
     static Label Note(string text, int y, int height)
     {
-        var label = MakeLabel(new(20, y, 400, height), 9.5f, Theme.Muted, ContentAlignment.MiddleCenter);
+        var label = MakeLabel(new(Edge - 3, y, RowWidth + 3, height), 9.5f, Theme.Muted);
         label.Text = text;
         return label;
     }
 
-    static Label MakeLabel(Rectangle bounds, float size, Color color,
-        ContentAlignment align = ContentAlignment.TopLeft, string font = "Segoe UI") => new()
+    static Label MakeLabel(Rectangle bounds, float size, Color color, string font = "Segoe UI") => new()
     {
         Bounds = bounds,
         Font = new Font(font, size),
         ForeColor = color,
-        TextAlign = align,
         UseMnemonic = false,
     };
-
-    sealed class CheckRow
-    {
-        readonly Label _icon, _title, _detail;
-
-        public CheckRow(Control page, int y)
-        {
-            _icon = MakeLabel(new(38, y, 34, 30), 15, Theme.Text, font: "Segoe MDL2 Assets");
-            _title = MakeLabel(new(78, y - 2, 330, 22), 10.5f, Theme.Text, font: "Segoe UI Semibold");
-            _detail = MakeLabel(new(78, y + 21, 330, 41), 9.5f, Theme.Muted);
-            page.Controls.AddRange([_icon, _title, _detail]);
-        }
-
-        public void Set(bool pass, string title, string detail)
-        {
-            (_icon.Text, _icon.ForeColor) = pass ? ("\uE930", Theme.Good) : ("\uEA39", Theme.Bad);
-            _title.Text = title;
-            _detail.Text = detail;
-        }
-    }
 
     sealed class RoundedButton : Button
     {
@@ -234,7 +243,7 @@ sealed class SettingsWindow : Form
 
         public RoundedButton()
         {
-            Font = new Font("Segoe UI Semibold", 10.5f);
+            Font = new Font("Segoe UI Semibold", 10);
             FlatStyle = FlatStyle.Flat; // Dark mode skips OnPaint for the standard style.
         }
 
@@ -247,7 +256,7 @@ sealed class SettingsWindow : Form
             g.Clear(Parent!.BackColor);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             float scale = DeviceDpi / 96f;
-            using var shape = Theme.Rounded(new(1, 1, Width - 3, Height - 3), 8 * scale);
+            using var shape = Theme.Rounded(new(1, 1, Width - 3, Height - 3), 5 * scale);
             using var fill = new SolidBrush(_hover ? ControlPaint.Light(Theme.Accent, 0.25f) : Theme.Accent);
             g.FillPath(fill, shape);
             if (Focused && ShowFocusCues)
